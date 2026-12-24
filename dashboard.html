@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edge-to-Cloud Telemetry Incident Triage Console</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-alt: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1240px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .badge.ok { color: var(--green); border-color: rgba(16, 185, 129, 0.4); }
+    .badge.warn { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
+    .badge.err { color: var(--red); border-color: rgba(239, 68, 68, 0.4); }
+    .btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn.secondary {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.small { padding: 5px 10px; font-size: 0.78rem; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; margin-top: 6px; }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    .card h2 { font-size: 1.05rem; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+    .cat-list { display: flex; flex-direction: column; gap: 10px; }
+    .cat-item {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .cat-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .triage-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) { .triage-grid { grid-template-columns: 1fr; } }
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+    }
+    textarea { min-height: 70px; font-family: ui-monospace, monospace; resize: vertical; }
+    .triage-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .triage-section h3 { font-size: 0.82rem; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .md-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      white-space: pre-wrap;
+      font-family: ui-monospace, monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .toast { font-size: 0.82rem; margin-top: 10px; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Edge-to-Cloud Telemetry Incident Triage Console</h1>
+        <p>FastAPI + 3NF SQLite (JOIN / GROUP BY) + Modular LLM with Deterministic Python Guardrails</p>
+      </div>
+      <div class="header-actions">
+        <span id="healthBadge" class="badge">Checking API...</span>
+        <button class="btn secondary" onclick="refreshAll()">Refresh SQL Metrics</button>
+        <a class="btn" href="/docs" target="_blank">Open Swagger UI (/docs)</a>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">Fleet Devices</div>
+        <div id="kpiDevices" class="kpi-value">--</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Active Unresolved Errors</div>
+        <div id="kpiErrors" class="kpi-value" style="color: var(--red);">--</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Healthy Nodes (0 Errors)</div>
+        <div id="kpiHealthy" class="kpi-value" style="color: var(--green);">--</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Peak Fleet Latency</div>
+        <div id="kpiLatency" class="kpi-value" style="color: var(--amber);">--</div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <div class="card">
+        <h2>
+          <span>Fleet Health Summary (SQL LEFT JOIN + GROUP BY)</span>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Device</th>
+                <th>Firmware</th>
+                <th>Region</th>
+                <th>Errors / Req</th>
+                <th>Max Latency</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="deviceTableBody">
+              <tr><td colspan="6" style="color: var(--muted);">Loading fleet telemetry...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Error Category Breakdown</h2>
+        <div id="categoryList" class="cat-list">
+          <div style="color: var(--muted); font-size: 0.86rem;">Loading error breakdown...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="triage-grid">
+      <div class="card">
+        <h2>
+          <span>AI + Deterministic Guardrail Triage Report</span>
+          <span id="triageBadge" class="badge">Select a device</span>
+        </h2>
+        <div id="triageOutput" style="color: var(--muted); font-size: 0.88rem;">
+          Click <strong>Run Triage</strong> on any device above to execute the multi-table SQL INNER JOIN, generate a structured LLM diagnosis, and cross-check every cited error code against SQL ground truth.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Simulate Live Telemetry Event (POST /ingest)</h2>
+        <form id="ingestForm">
+          <div class="field-grid">
+            <div>
+              <label for="deviceId">Device ID</label>
+              <select id="deviceId" required>
+                <option value="edge-chn-06">edge-chn-06 (ACTIVE)</option>
+                <option value="edge-vizag-01">edge-vizag-01</option>
+                <option value="edge-hyd-02">edge-hyd-02</option>
+                <option value="edge-blr-03">edge-blr-03</option>
+                <option value="edge-mum-04">edge-mum-04</option>
+                <option value="edge-del-05">edge-del-05</option>
+              </select>
+            </div>
+            <div>
+              <label for="statusCode">HTTP Status Code</label>
+              <select id="statusCode" required>
+                <option value="504">504 — GATEWAY_TIMEOUT</option>
+                <option value="401">401 — AUTH_EXPIRED</option>
+                <option value="429">429 — RATE_LIMITED</option>
+                <option value="422">422 — MALFORMED_PAYLOAD</option>
+                <option value="200">200 — OK (Nominal)</option>
+              </select>
+            </div>
+            <div>
+              <label for="endpoint">Endpoint</label>
+              <input id="endpoint" type="text" value="/v1/telemetry/push" required />
+            </div>
+            <div>
+              <label for="latencyMs">Latency (ms)</label>
+              <input id="latencyMs" type="number" min="0" value="3850" required />
+            </div>
+          </div>
+          <div style="margin-bottom: 12px;">
+            <label for="payloadSnippet">Payload Snippet (JSON)</label>
+            <textarea id="payloadSnippet" required>{"error":"live_dashboard_timeout","broker":"mqtt-edge-01"}</textarea>
+          </div>
+          <button type="submit" class="btn">Ingest Telemetry Log</button>
+          <div id="ingestToast" class="toast"></div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function checkHealth() {
+      const el = document.getElementById("healthBadge");
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        if (res.ok && data.status === "healthy") {
+          el.textContent = "API HEALTHY";
+          el.className = "badge ok";
+        } else {
+          el.textContent = "API DEGRADED";
+          el.className = "badge warn";
+        }
+      } catch {
+        el.textContent = "API OFFLINE";
+        el.className = "badge err";
+      }
+    }
+
+    async function loadSummary() {
+      const res = await fetch("/incidents/summary");
+      const data = await res.json();
+      const devices = data.device_summary || [];
+      const categories = data.error_category_breakdown || [];
+
+      const totalErrors = devices.reduce((sum, d) => sum + d.active_errors, 0);
+      const healthyCount = devices.filter(d => d.active_errors === 0).length;
+      const peakLatency = devices.reduce((max, d) => Math.max(max, d.max_latency_ms), 0);
+
+      document.getElementById("kpiDevices").textContent = devices.length;
+      document.getElementById("kpiErrors").textContent = totalErrors;
+      document.getElementById("kpiHealthy").textContent = healthyCount;
+      document.getElementById("kpiLatency").textContent = `${peakLatency} ms`;
+
+      const tbody = document.getElementById("deviceTableBody");
+      tbody.innerHTML = devices.map(d => {
+        const errColor = d.active_errors > 0 ? "var(--red)" : "var(--green)";
+        const latColor = d.max_latency_ms > 3000 ? "var(--amber)" : "var(--text)";
+        return `
+          <tr>
+            <td class="mono"><strong>${escapeHtml(d.device_id)}</strong></td>
+            <td class="mono">${escapeHtml(d.firmware_version)}</td>
+            <td>${escapeHtml(d.region)}</td>
+            <td class="mono" style="color:${errColor}; font-weight:600;">${d.active_errors} / ${d.total_requests}</td>
+            <td class="mono" style="color:${latColor};">${d.max_latency_ms} ms</td>
+            <td>
+              <button class="btn small" onclick="runTriage('${escapeHtml(d.device_id)}')">Run Triage</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const catList = document.getElementById("categoryList");
+      if (!categories.length) {
+        catList.innerHTML = `<div style="color: var(--green);">No unresolved errors across the fleet.</div>`;
+      } else {
+        catList.innerHTML = categories.map(c => {
+          const sevClass = c.default_severity === "CRITICAL" ? "err" : c.default_severity === "HIGH" ? "warn" : "";
+          return `
+            <div class="cat-item">
+              <div>
+                <div class="mono"><strong>HTTP ${c.status_code}</strong> — ${escapeHtml(c.category)}</div>
+                <div class="cat-meta">${c.affected_devices} device(s) · Avg latency ${c.avg_latency_ms} ms</div>
+              </div>
+              <div style="text-align:right;">
+                <span class="badge ${sevClass}">${escapeHtml(c.default_severity)}</span>
+                <div class="mono" style="margin-top:4px; font-weight:700;">${c.error_count} events</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    async function runTriage(deviceId) {
+      const badge = document.getElementById("triageBadge");
+      const out = document.getElementById("triageOutput");
+      badge.textContent = `Triaging ${deviceId}...`;
+      badge.className = "badge";
+      out.innerHTML = `<div style="color: var(--muted);">Running SQL ground-truth lookup + LLM diagnosis + verify_diagnosis()...</div>`;
+
+      try {
+        const res = await fetch(`/triage/${encodeURIComponent(deviceId)}`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Triage request failed.");
+
+        const isVerified = data.verification_status === "VERIFIED";
+        badge.textContent = data.verification_status;
+        badge.className = isVerified ? "badge ok" : "badge warn";
+
+        const flagsHtml = data.guardrail_flags.length
+          ? data.guardrail_flags.map(f => `<div style="color:var(--amber);">⚠️ ${escapeHtml(f)}</div>`).join("")
+          : `<div style="color:var(--green);">All LLM claims match SQL ground truth.</div>`;
+
+        out.innerHTML = `
+          <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+            <span class="badge">Device: <strong class="mono">${escapeHtml(data.device_id)}</strong></span>
+            <span class="badge">Active Errors: <strong>${data.active_error_count}</strong></span>
+            <span class="badge">SQL Ground Truth: <strong class="mono">${escapeHtml(JSON.stringify(data.sql_ground_truth_codes))}</strong></span>
+            <span class="badge">LLM Cited: <strong class="mono">${escapeHtml(JSON.stringify(data.diagnosis.cited_error_codes))}</strong></span>
+          </div>
+          <div class="triage-section">
+            <h3>Suspected Root Cause</h3>
+            <div>${escapeHtml(data.diagnosis.suspected_root_cause)}</div>
+          </div>
+          <div class="triage-section">
+            <h3>Customer Summary</h3>
+            <div>${escapeHtml(data.diagnosis.customer_summary)}</div>
+          </div>
+          <div class="triage-section">
+            <h3>Recommended Fix</h3>
+            <div>${escapeHtml(data.diagnosis.recommended_fix)}</div>
+          </div>
+          <div class="triage-section">
+            <h3>Guardrail Check</h3>
+            ${flagsHtml}
+          </div>
+          <div class="triage-section">
+            <h3>Generated Markdown Escalation Report</h3>
+            <div class="md-box">${escapeHtml(data.markdown_report)}</div>
+          </div>
+        `;
+      } catch (err) {
+        badge.textContent = "ERROR";
+        badge.className = "badge err";
+        out.innerHTML = `<div style="color: var(--red);">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById("ingestForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const toast = document.getElementById("ingestToast");
+      const statusCode = parseInt(document.getElementById("statusCode").value, 10);
+      const payload = {
+        device_id: document.getElementById("deviceId").value,
+        endpoint: document.getElementById("endpoint").value.trim(),
+        status_code: statusCode,
+        latency_ms: parseInt(document.getElementById("latencyMs").value, 10),
+        payload_snippet: document.getElementById("payloadSnippet").value.trim(),
+        is_resolved: statusCode === 200 ? 1 : 0
+      };
+
+      toast.style.color = "var(--muted)";
+      toast.textContent = "Submitting telemetry log...";
+
+      try {
+        const res = await fetch("/ingest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to ingest log.");
+        toast.style.color = "var(--green)";
+        toast.textContent = `Ingested log #${data.log_id} for ${data.device_id} (HTTP ${data.status_code}). Refreshing dashboard...`;
+        await loadSummary();
+        await runTriage(data.device_id);
+      } catch (err) {
+        toast.style.color = "var(--red)";
+        toast.textContent = err.message;
+      }
+    });
+
+    async function refreshAll() {
+      await Promise.all([checkHealth(), loadSummary()]);
+    }
+
+    refreshAll().then(() => runTriage("edge-vizag-01"));
+  </script>
+</body>
+</html>
