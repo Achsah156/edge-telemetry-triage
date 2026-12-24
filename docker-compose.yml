@@ -1,0 +1,16 @@
+services:
+  triage-api:
+    build: .
+    container_name: edge-telemetry-triage
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.example
+    environment:
+      - DB_PATH=/app/data/telemetry.db
+    volumes:
+      - telemetry_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  telemetry_data:
