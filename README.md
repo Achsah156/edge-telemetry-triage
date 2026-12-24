@@ -1,5 +1,7 @@
 # Edge-to-Cloud Telemetry Incident Triage Agent
 
+![CI](https://github.com/Achsah156/edge-telemetry-triage/actions/workflows/ci.yml/badge.svg)
+
 A FastAPI + SQLite + Docker microservice that ingests IoT edge telemetry, runs relational SQL outage aggregations, generates structured incident diagnoses via an LLM (OpenAI / Gemini / offline deterministic fallback), and validates every AI claim with **deterministic Python guardrails**.
 
 ## Architecture
