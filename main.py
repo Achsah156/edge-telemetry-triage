@@ -1,3 +1,6 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
+
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Dict, List
@@ -5,6 +8,7 @@ from typing import Any, Dict, List
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+
 
 from database import (
     device_exists,
@@ -51,7 +55,9 @@ class TelemetryIngestRequest(BaseModel):
     )
     is_resolved: int = Field(default=0, ge=0, le=1)
 
-
+@app.get("/", include_in_schema=False)
+def root_redirect():
+    return RedirectResponse(url="/docs")
 @app.get("/health", tags=["Operations"])
 def health_check() -> Dict[str, str]:
     """Liveness/readiness endpoint for Docker and cloud orchestrators."""
