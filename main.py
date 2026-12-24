@@ -1,12 +1,10 @@
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import RedirectResponse
-
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 
