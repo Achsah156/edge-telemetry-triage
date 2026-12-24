@@ -277,6 +277,26 @@
   </div>
 
   <script>
+    let latestMarkdownReport = "";
+
+    async function copyMarkdownReport(btn) {
+      if (!latestMarkdownReport) return;
+      try {
+        await navigator.clipboard.writeText(latestMarkdownReport);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = latestMarkdownReport;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      const originalText = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => {
+        btn.textContent = originalText;
+      }, 1800);
+    }
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, "&amp;")
@@ -369,6 +389,8 @@
         const res = await fetch(`/triage/${encodeURIComponent(deviceId)}`, { method: "POST" });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Triage request failed.");
+        latestMarkdownReport = data.markdown_report || "";
+
 
         const isVerified = data.verification_status === "VERIFIED";
         badge.textContent = data.verification_status;
@@ -402,7 +424,10 @@
             ${flagsHtml}
           </div>
           <div class="triage-section">
-            <h3>Generated Markdown Escalation Report</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px;">
+              <h3 style="margin-bottom:0;">Generated Markdown Escalation Report</h3>
+              <button type="button" class="btn secondary small" onclick="copyMarkdownReport(this)">Copy Report</button>
+            </div>
             <div class="md-box">${escapeHtml(data.markdown_report)}</div>
           </div>
         `;
