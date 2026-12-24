@@ -1,0 +1,19 @@
+# Virtual environment & editor/Git metadata
+.venv/
+.git/
+.github/
+.vscode/
+
+# Python cache & test artifacts
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Local SQLite database files & secrets
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.env
